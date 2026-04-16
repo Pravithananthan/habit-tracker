@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Habits"/>
+<meta name="theme-color" content="#ffffff"/>
+<title>Habit Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;min-height:100vh;padding-bottom:80px}
+  h1{font-size:22px;font-weight:600;color:#1a1a1a}
+  .topbar{background:#fff;padding:16px 20px 12px;padding-top:calc(16px + env(safe-area-inset-top));border-bottom:0.5px solid #e0e0e0;position:sticky;top:0;z-index:10}
+  .topbar-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:6px 16px;border-radius:20px;border:0.5px solid #d0d0d0;background:transparent;color:#666;font-size:13px;cursor:pointer;font-family:inherit}
+  .tab.active{background:#e8f0fe;color:#1a56db;border-color:#1a56db}
+  .add-btn{padding:6px 14px;border-radius:20px;border:0.5px solid #d0d0d0;background:transparent;color:#1a1a1a;font-size:13px;cursor:pointer;font-family:inherit}
+  .content{padding:16px 16px 0}
+  .summary{background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:#666;border:0.5px solid #e8e8e8}
+  .habit-card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;border:0.5px solid #e8e8e8}
+  .check{width:30px;height:30px;border-radius:50%;border:2px solid #ccc;flex-shrink:0;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
+  .check svg{display:none}
+  .check.done svg{display:block}
+  .habit-info{flex:1}
+  .habit-name{font-size:15px;font-weight:500;color:#1a1a1a;transition:all .15s}
+  .habit-name.done{text-decoration:line-through;opacity:.5}
+  .habit-streak{font-size:12px;color:#888;margin-top:2px}
+  .del-btn{background:none;border:none;color:#ccc;font-size:20px;cursor:pointer;padding:4px 6px;line-height:1}
+  .modal-wrap{background:#fff;border-radius:16px;padding:18px;margin-bottom:12px;border:0.5px solid #e0e0e0}
+  .modal-wrap input{width:100%;padding:9px 12px;font-size:15px;border:0.5px solid #d0d0d0;border-radius:10px;font-family:inherit;margin-bottom:12px;outline:none;color:#1a1a1a;background:#fff}
+  .modal-wrap input:focus{border-color:#1a56db}
+  .field-label{font-size:12px;color:#888;margin-bottom:7px;display:block}
+  .emoji-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .emoji-btn{width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer;border:1.5px solid transparent;background:#f5f5f0;display:flex;align-items:center;justify-content:center}
+  .emoji-btn.sel{border-color:#1a56db;background:#e8f0fe}
+  .color-row{display:flex;gap:8px;margin-bottom:16px}
+  .color-dot{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+  .color-dot.sel{border-color:#1a1a1a}
+  .btn-row{display:flex;gap:8px}
+  .save-btn{padding:8px 20px;border-radius:10px;background:#1a56db;color:#fff;border:none;font-size:14px;cursor:pointer;font-family:inherit}
+  .cancel-btn{padding:8px 16px;border-radius:10px;background:transparent;color:#666;border:0.5px solid #d0d0d0;font-size:14px;cursor:pointer;font-family:inherit}
+  .progress-card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;border:0.5px solid #e8e8e8}
+  .progress-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .progress-emoji{font-size:20px}
+  .progress-name{font-weight:500;font-size:15px;color:#1a1a1a;flex:1}
+  .progress-stats{font-size:12px;color:#888}
+  .dots{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+  .dot{width:11px;height:11px;border-radius:50%;background:#eee;border:0.5px solid #e0e0e0;transition:background .2s}
+  .dot.done{border-color:transparent}
+  .dot.today-dot{outline:2px solid;outline-offset:2px}
+  .dates-row{display:flex;justify-content:space-between;font-size:10px;color:#bbb}
+  .empty{text-align:center;color:#bbb;font-size:14px;padding:48px 0}
+  @media(prefers-color-scheme:dark){
+    body{background:#0f0f0f}
+    .topbar,.habit-card,.modal-wrap,.progress-card,.summary{background:#1c1c1e;border-color:#2c2c2e}
+    h1,.habit-name,.progress-name{color:#f0f0f0}
+    .tab{border-color:#3a3a3c;color:#aaa}
+    .tab.active{background:#1c3a7a;color:#5e9eff;border-color:#5e9eff}
+    .add-btn{border-color:#3a3a3c;color:#f0f0f0}
+    .habit-streak,.progress-stats,.summary,.dates-row,.field-label{color:#888}
+    .modal-wrap input{background:#2c2c2e;border-color:#3a3a3c;color:#f0f0f0}
+    .emoji-btn{background:#2c2c2e}
+    .emoji-btn.sel{background:#1c3a7a;border-color:#5e9eff}
+    .dot{background:#2c2c2e;border-color:#3a3a3c}
+    .cancel-btn{border-color:#3a3a3c;color:#aaa}
+    .del-btn{color:#3a3a3c}
+    .empty{color:#444}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-row">
+    <h1>My Habits</h1>
+    <button class="add-btn" onclick="toggleAdd()">+ Add</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tab-today" onclick="switchView('today')">Today</button>
+    <button class="tab" id="tab-progress" onclick="switchView('progress')">Progress</button>
+  </div>
+</div>
+
+<div class="content" id="content"></div>
+
+<script>
+const EMOJIS=["🏃","💧","📚","🧘","🥗","💪","😴","✍️","🎯","🎨"];
+const COLORS=["#7F77DD","#1D9E75","#D85A30","#378ADD","#D4537E","#BA7517","#639922","#993C1D"];
+let habits=JSON.parse(localStorage.getItem("ht2_habits")||"[]");
+let completions=JSON.parse(localStorage.getItem("ht2_comp")||"{}");
+let view="today",adding=false,selEmoji=EMOJIS[0],selColor=COLORS[0];
+
+function save(){
+  localStorage.setItem("ht2_habits",JSON.stringify(habits));
+  localStorage.setItem("ht2_comp",JSON.stringify(completions));
+}
+
+function todayStr(){return new Date().toISOString().split("T")[0]}
+function dateStr(offset){const d=new Date();d.setDate(d.getDate()+offset);return d.toISOString().split("T")[0]}
+function last21(){return Array.from({length:21},(_,i)=>dateStr(i-20))}
+
+function isDone(id,date=todayStr()){return!!completions[id+"_"+(date)]}
+function toggle(id){const k=id+"_"+todayStr();completions[k]=!completions[k];save();render()}
+
+function calcStreak(id){
+  let s=0,d=new Date();
+  while(true){const ds=d.toISOString().split("T")[0];if(completions[id+"_"+ds]){s++;d.setDate(d.getDate()-1)}else break}
+  return s;
+}
+function calcBest(id){
+  const days=last21().filter(d=>completions[id+"_"+d]).sort();
+  let best=0,cur=0,prev=null;
+  for(const d of days){
+    if(prev){const diff=(new Date(d)-new Date(prev))/86400000;cur=diff===1?cur+1:1}else cur=1;
+    best=Math.max(best,cur);prev=d;
+  }return best;
+}
+function totalDone(id){return last21().filter(d=>completions[id+"_"+d]).length}
+
+function addHabit(){
+  const inp=document.getElementById("new-name");
+  const name=inp.value.trim();if(!name)return;
+  habits.push({id:Date.now().toString(),name,emoji:selEmoji,color:selColor});
+  save();adding=false;render();
+}
+
+function removeHabit(id){habits=habits.filter(h=>h.id!==id);save();render()}
+function toggleAdd(){adding=!adding;render()}
+function switchView(v){view=v;render()}
+
+function render(){
+  document.getElementById("tab-today").className="tab"+(view==="today"?" active":"");
+  document.getElementById("tab-progress").className="tab"+(view==="progress"?" active":"");
+  const c=document.getElementById("content");
+  let html="";
+
+  if(adding){
+    html+=`<div class="modal-wrap">
+      <input id="new-name" placeholder="Habit name (e.g. Drink water)" onkeydown="if(event.key==='Enter')addHabit()">
+      <span class="field-label">Icon</span>
+      <div class="emoji-row">${EMOJIS.map(e=>`<button class="emoji-btn${selEmoji===e?" sel":""}" onclick="selEmoji='${e}';render()">${e}</button>`).join("")}</div>
+      <span class="field-label">Color</span>
+      <div class="color-row">${COLORS.map(cl=>`<div class="color-dot${selColor===cl?" sel":""}" style="background:${cl}" onclick="selColor='${cl}';render()"></div>`).join("")}</div>
+      <div class="btn-row">
+        <button class="save-btn" onclick="addHabit()">Save</button>
+        <button class="cancel-btn" onclick="adding=false;render()">Cancel</button>
+      </div>
+    </div>`;
+  }
+
+  if(view==="today"){
+    if(habits.length===0){html+='<div class="empty">No habits yet.<br>Tap + Add to get started!</div>';}
+    else{
+      const done=habits.filter(h=>isDone(h.id)).length;
+      html+=`<div class="summary">${done}/${habits.length} done today${done===habits.length&&habits.length>0?" 🎉 All done!":""}</div>`;
+      habits.forEach(h=>{
+        const d=isDone(h.id),s=calcStreak(h.id);
+        html+=`<div class="habit-card">
+          <div class="check${d?" done":""}" style="${d?`background:${h.color};border-color:${h.color}`:`border-color:${h.color}`}" onclick="toggle('${h.id}')">
+            <svg width="14" height="14" viewBox="0 0 14 14"><polyline points="2,7 6,11 12,3" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span style="font-size:20px">${h.emoji}</span>
+          <div class="habit-info">
+            <div class="habit-name${d?" done":""}">${h.name}</div>
+            <div class="habit-streak">${s>0?"🔥 "+s+" day streak":"Start your streak today"}</div>
+          </div>
+          <button class="del-btn" onclick="removeHabit('${h.id}')">×</button>
+        </div>`;
+      });
+    }
+  } else {
+    if(habits.length===0){html+='<div class="empty">No habits yet.<br>Tap + Add to get started!</div>';}
+    habits.forEach(h=>{
+      const days=last21(),today=todayStr();
+      const s=calcStreak(h.id),b=calcBest(h.id),t=totalDone(h.id);
+      const dots=days.map(d=>{
+        const done=completions[h.id+"_"+d];
+        const isT=d===today;
+        return `<div class="dot${done?" done":""}${isT?" today-dot":""}" style="${done?`background:${h.color}`:""}${isT?`;outline-color:${h.color}`:""}"></div>`;
+      }).join("");
+      html+=`<div class="progress-card">
+        <div class="progress-top">
+          <span class="progress-emoji">${h.emoji}</span>
+          <span class="progress-name">${h.name}</span>
+          <span class="progress-stats">🔥${s} · best ${b} · ${t} done</span>
+        </div>
+        <div class="dots">${dots}</div>
+        <div class="dates-row"><span>21 days ago</span><span>Today</span></div>
+      </div>`;
+    });
+  }
+
+  c.innerHTML=html;
+  if(adding)setTimeout(()=>{const i=document.getElementById("new-name");if(i)i.focus()},50);
+}
+
+render();
+</script>
+</body>
+</html>
